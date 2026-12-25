@@ -1,6 +1,6 @@
 import { PAST_CHECKS, TRACKS, YEAR_COLS } from "./constants";
 import type { CasForm } from "./types";
-import { eligibility, formatDate, methodLabel, researchScore, teachGrade, teachPercent } from "./rules";
+import { eligibility, formatDate, methodLabel, researchScore, abcExpected, teachGrade, teachPercent } from "./rules";
 
 export type Block =
   | { kind: "h1"; text: string }
@@ -8,7 +8,8 @@ export type Block =
   | { kind: "p"; text: string }
   | { kind: "note"; text: string }
   | { kind: "kv"; rows: [string, string][] }
-  | { kind: "table"; headers: string[]; rows: string[][] };
+  | { kind: "table"; headers: string[]; rows: string[][] }
+  | { kind: "break" };
 
 const NIL = "Nil";
 
@@ -420,6 +421,28 @@ export function buildBlocks(form: CasForm): Block[] {
     }
     score.warnings.forEach((warning) => blocks.push({ kind: "note", text: warning }));
   }
+
+  const abc = abcExpected(form);
+  const scoreCell = (value: number, keepZero: boolean) => (value || keepZero ? String(value) : "");
+  blocks.push({ kind: "break" });
+  blocks.push({ kind: "h1", text: "Sheet - expected scores, Categories A, B and C" });
+  blocks.push({
+    kind: "note",
+    text: "Separate sheet for the applicant. Category A is research papers. Category B is books, chapters and editing. Category C is ICT, new curricula, MOOCs and e-content. Marks follow Table 2 of G.O.Ms.No.14 and the paper-score reading chosen above. Author share is already applied to papers. This is an expected working, not the University's assessment. Categories D to I, where claimed, remain on the full research-score sheet.",
+  });
+  blocks.push({ kind: "p", text: `Applicant: ${t(g.name)}. Paper-score reading: ${methodLabel(form.paperMethod)}.` });
+  blocks.push({
+    kind: "table",
+    headers: ["Category", "Claim", ...YEAR_COLS, "Expected"],
+    rows: abc.rows.map((row) => {
+      const keepZero = row.label.startsWith("Expected");
+      return [row.group, row.label, ...row.scores.map((value) => scoreCell(value, keepZero)), scoreCell(row.total, true)];
+    }),
+  });
+  blocks.push({
+    kind: "p",
+    text: `Expected score: Category A ${abc.a}; Category B ${abc.b}; Category C ${abc.c}; A + B + C ${abc.total}.`,
+  });
 
   if (form.pastServiceClaim) {
     blocks.push({ kind: "h1", text: "Annexure - past service checklist (G.O.Ms.No.20, clause 4.11)" });

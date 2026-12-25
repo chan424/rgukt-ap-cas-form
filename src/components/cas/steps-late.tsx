@@ -1,6 +1,6 @@
 import { DEADLINE_LABEL, TRACKS, YEAR_COLS } from "@/lib/cas/constants";
 import { uid } from "@/lib/cas/defaults";
-import { eligibility, methodLabel, researchScore, scoreIsRequired } from "@/lib/cas/rules";
+import { eligibility, methodLabel, researchScore, abcExpected, scoreIsRequired } from "@/lib/cas/rules";
 import { useCas } from "@/lib/cas/store";
 import type { PaperMethod } from "@/lib/cas/types";
 import { useState } from "react";
@@ -26,6 +26,7 @@ export function StepScore() {
   const form = useCas((s) => s.form);
   const update = useCas((s) => s.update);
   const score = researchScore(form);
+  const abc = abcExpected(form);
   const required = scoreIsRequired(form.track);
   const setIct = (key: keyof typeof form.ict, value: string) => update((current) => ({ ...current, ict: { ...current.ict, [key]: value } }));
 
@@ -34,7 +35,7 @@ export function StepScore() {
       <div>
         <h1 className="font-serif text-3xl font-semibold">Research score</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted">
-          Table 2 of Appendix II in G.O.Ms.No.14. University teachers need 70 to move from Level 12 to Associate Professor, and 110 to move from Level 13A to Professor. The other levels do not ask for this total, but you can still attach the sheet.
+          Table 2 of Appendix II in G.O.Ms.No.14. University teachers need 70 to move from Level 12 to Associate Professor, and 110 to move from Level 13A to Professor. The Word file and the PDF include a separate sheet of the expected scores in Categories A, B and C.
         </p>
       </div>
 
@@ -307,6 +308,44 @@ export function StepScore() {
             { key: "duration", label: "Duration" },
           ]}
         />
+      </section>
+
+      <section className="space-y-3 rounded-lg border border-line bg-surface p-4">
+        <h2 className="font-serif text-xl font-semibold">Expected scores, Categories A, B and C</h2>
+        <p className="text-sm text-muted">This is the separate sheet in the Word file and the PDF. A is papers, B is books and chapters, C is ICT, curricula and MOOCs. The marks already include the author share on papers.</p>
+        <div className="grid gap-3 sm:grid-cols-4">
+          <Callout tone="info" title="Category A">{abc.a}</Callout>
+          <Callout tone="info" title="Category B">{abc.b}</Callout>
+          <Callout tone="info" title="Category C">{abc.c}</Callout>
+          <Callout tone="good" title="A + B + C">{abc.total}</Callout>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[720px] border-collapse text-left text-xs">
+            <thead className="bg-chip text-muted">
+              <tr>
+                <th className="px-2 py-2 font-semibold">Claim</th>
+                {YEAR_COLS.map((year) => (
+                  <th key={year} className="px-2 py-2 font-semibold">{year}</th>
+                ))}
+                <th className="px-2 py-2 font-semibold">Expected</th>
+              </tr>
+            </thead>
+            <tbody>
+              {abc.rows.map((line) => (
+                <tr key={`${line.group}-${line.label}`} className="border-t border-line">
+                  <td className={`px-2 py-2 ${line.label.startsWith("Expected") ? "font-semibold" : ""}`}>
+                    {line.group ? `${line.group}. ` : ""}
+                    {line.label}
+                  </td>
+                  {line.scores.map((value, index) => (
+                    <td key={YEAR_COLS[index]} className="px-2 py-2">{value || (line.label.startsWith("Expected") ? "0" : "—")}</td>
+                  ))}
+                  <td className="px-2 py-2 font-semibold">{line.total}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <section className="space-y-3 rounded-lg border border-line bg-surface p-4">

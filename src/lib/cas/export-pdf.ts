@@ -49,7 +49,10 @@ export function buildPdf(blocks: Block[]): Blob {
   };
 
   blocks.forEach((block) => {
-    if (block.kind === "h1") {
+    if (block.kind === "break") {
+      doc.addPage();
+      y = 20;
+    } else if (block.kind === "h1") {
       y += 2;
       write(block.text, 13, "bold", MAROON, 3);
     } else if (block.kind === "h2") {

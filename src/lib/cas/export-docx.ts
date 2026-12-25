@@ -8,6 +8,7 @@ import {
   Packer,
   PageNumber,
   Paragraph,
+  PageBreak,
   ShadingType,
   Table,
   TableCell,
@@ -89,7 +90,9 @@ function makeTable(headers: string[], rows: string[][]): Table {
 export async function buildDocx(blocks: Block[]): Promise<Blob> {
   const children: (Paragraph | Table)[] = [];
   blocks.forEach((block) => {
-    if (block.kind === "h1") {
+    if (block.kind === "break") {
+      children.push(new Paragraph({ children: [new PageBreak()] }));
+    } else if (block.kind === "h1") {
       children.push(
         new Paragraph({
           heading: HeadingLevel.HEADING_1,

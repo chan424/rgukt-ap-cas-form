@@ -568,6 +568,98 @@ function totalOf(bits: Bit[], paperSwap: number | null, selectedPaper: number): 
   return { total: round1(body + usedCap), usedCap, rawCap: round1(rawCap), capApplied, categories };
 }
 
+export function abcExpected(form: CasForm): { rows: ScoreLine[]; a: number; b: number; c: number; total: number } {
+  const line = (group: string, label: string): ScoreLine => ({ group, label, scores: emptyScores(), total: 0 });
+  const add = (row: ScoreLine, points: number, bucket: number) => {
+    if (!points) return;
+    row.scores[bucket] = round1(row.scores[bucket] + points);
+    row.total = round1(row.total + points);
+  };
+  const subtotal = (group: string, label: string, rows: ScoreLine[]): ScoreLine => {
+    const row = line(group, label);
+    rows.forEach((item) => {
+      item.scores.forEach((value, index) => {
+        row.scores[index] = round1(row.scores[index] + value);
+      });
+      row.total = round1(row.total + item.total);
+    });
+    return row;
+  };
+  const paperScore = (paper: CasForm["papers"][number]): number => {
+    if (!paper.title.trim() || paper.listed === "Other" || paper.listed === "") return 0;
+    const share = authorShare(num(paper.authors) || (paper.role === "single" ? 1 : 2), paper.role);
+    const base = paperBase(form);
+    const impact = impactPoints(num(paper.impactFactor));
+    if (form.paperMethod === "flat") return round1(base * share);
+    if (form.paperMethod === "both") return round1((base + impact) * share);
+    return round1(impact * share);
+  };
+
+  const care = line("A", "a. Research papers in UGC-listed / CARE journals");
+  const peer = line("A", "b. Research papers in peer-reviewed journals");
+  form.papers.forEach((paper) => {
+    const points = paperScore(paper);
+    const target = paper.listed === "UGC-CARE" ? care : paper.listed === "Peer reviewed" ? peer : null;
+    if (target) add(target, points, yearBucket(paper.year));
+  });
+  const aRows = [care, peer];
+  const aTotal = subtotal("A", "Expected score, Category A", aRows);
+
+  const books = [
+    line("B", "a. Books published by international publishers (12)"),
+    line("B", "b. Books published by national publishers (10)"),
+    line("B", "c. Chapters in edited books (5)"),
+    line("B", "d. Editor of a book, international publisher (10)"),
+    line("B", "e. Editor of a book, national publisher (8)"),
+    line("B", "f. Translation of a book (8)"),
+    line("B", "g. Translation of a chapter (3)"),
+  ];
+  const bookIndex: Record<string, number> = {
+    International: 0,
+    National: 1,
+    Chapter: 2,
+    "Editor-International": 3,
+    "Editor-National": 4,
+    "Translation-book": 5,
+    "Translation-chapter": 6,
+  };
+  form.books.forEach((book) => {
+    const index = bookIndex[book.scope];
+    if (index == null || !book.title.trim()) return;
+    add(books[index], bookPoints(book.scope), yearBucket(book.year));
+  });
+  const bTotal = subtotal("B", "Expected score, Category B", books);
+
+  const ictYear = yearBucket(form.ict.year);
+  const ictSpecs: [string, number][] = [
+    ["a. Development of innovative pedagogy (5 each)", num(form.ict.pedagogy) * 5],
+    ["b. Design of new curricula and courses (2 each)", num(form.ict.curricula) * 2],
+    ["c. Complete MOOC (5 marks per credit)", num(form.ict.moocCredits) * 5],
+    ["d. MOOC module or lecture in four quadrants (5 each)", num(form.ict.moocModules) * 5],
+    ["e. Content writer for a MOOC module (2 each)", num(form.ict.contentModules) * 2],
+    ["f. Course coordinator for a MOOC (2 marks per credit)", num(form.ict.coordinatorCredits) * 2],
+    ["g. E-content in four quadrants for a complete course (12)", num(form.ict.eContentCourse) * 12],
+    ["h. E-content per module (5)", num(form.ict.eContentModule) * 5],
+    ["i. Contribution to an e-content module (2)", num(form.ict.eContentContribution) * 2],
+    ["j. Editor of e-content for a complete course (10)", num(form.ict.eContentEditor) * 10],
+  ];
+  const ictRows = ictSpecs.map(([label, points]) => {
+    const row = line("C", label);
+    add(row, round1(points), ictYear);
+    return row;
+  });
+  const cTotal = subtotal("C", "Expected score, Category C", ictRows);
+  const all = subtotal("", "Expected total, Categories A + B + C", [aTotal, bTotal, cTotal]);
+
+  return {
+    rows: [...aRows, aTotal, ...books, bTotal, ...ictRows, cTotal, all],
+    a: aTotal.total,
+    b: bTotal.total,
+    c: cTotal.total,
+    total: all.total,
+  };
+}
+
 export function researchScore(form: CasForm): ScoreReport {
   const selected = collect(form, form.paperMethod);
   const main = totalOf(selected.bits, null, form.paperMethod === "flat" ? selected.flat : form.paperMethod === "both" ? selected.both : selected.impact);
