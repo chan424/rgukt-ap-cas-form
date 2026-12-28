@@ -62,7 +62,7 @@ function follow(record) {
 
 /* ---------- signing in ---------- */
 let gated = false;
-function guest() { view.innerHTML = `<div><p>You can read this without signing in.</p><div><button class="go" type="button" id="g-back">Go to sign in</button></div></div>${INFO.page()}`; $('g-back').onclick = () => { location.hash = ''; }; }
+function guest() { view.innerHTML = `<div><p>You can use this page without signing in.</p><div><button class="go" type="button" id="g-back">Go to sign in</button></div></div>${here() === 'evaluate' ? EVALUATE.page(false) : INFO.page()}`; $('g-back').onclick = () => { location.hash = ''; }; }
 const CAMPUS = { ongole: 'Ongole', 'rk-valley': 'RK Valley', nuzvid: 'Nuzvid', srikakulam: 'Srikakulam' };
 function scene() {   // the photo behind the title follows the campus chosen in the form
   const k = Object.keys(CAMPUS).find((c) => S.profile.campus === 'RGUKT ' + CAMPUS[c]) || 'ongole';
@@ -79,9 +79,9 @@ function gate() {
     <p class="small">Made by an RGUKT faculty member, not an official University website. Other users cannot open your record. The person who runs this site's database could technically see what is saved in it.</p></section>
     <section><h2>For teaching staff of all four campuses</h2>
     <ul><li>Fill the University's CAS form once, item by item.</li><li>See your points at the top as you add each paper, course and duty.</li><li>Get the finished application as a Word or PDF file, ready to sign.</li></ul>
-    <div><button type="button" id="g-info">Read the rules and marks</button></div>
+    <div class="row"><button type="button" id="g-info">Read the rules and marks</button><button type="button" id="g-eval">Check a finished form</button></div>
     <div class="campuses">${Object.entries(CAMPUS).map(([k, n]) => `<figure><img src="img/${k}.jpg" alt="Main building, RGUKT ${n}" loading="lazy"><figcaption>${n}</figcaption></figure>`).join('')}</div></section></div>`;
-  $('g-info').onclick = () => { location.hash = 'info'; };
+  $('g-info').onclick = () => { location.hash = 'info'; }; $('g-eval').onclick = () => { location.hash = 'evaluate'; };
   const tell = (t) => { const el = $('g-say'); if (el) el.textContent = t; };
   const run = async (fn, done) => { tell('Please wait…'); try { await fn(); tell(done || ''); } catch (e) { tell(CLOUD.say(e)); } };
   if (CLOUD.google) $('g-google').onclick = () => run(CLOUD.withGoogle);
@@ -134,10 +134,10 @@ function refresh() {
 }
 
 /* ---------- views ---------- */
-const VIEWS = { overview, details, yearly, research, apply, info: () => INFO.page(S.profile.stage) };
+const VIEWS = { overview, details, yearly, research, apply, evaluate: () => EVALUATE.page(!isBlank(S)), info: () => INFO.page(S.profile.stage) };
 const here = () => (VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'overview');
 function draw() {
-  if (!ready) { if (gated) (here() === 'info' ? guest : gate)(); return; }
+  if (!ready) { if (gated) (['info', 'evaluate'].includes(here()) ? guest : gate)(); return; }
   const v = here(), openD = [...view.querySelectorAll('details[open]')].map((d) => d.id), known = view.dataset.v === v;
   document.querySelectorAll('nav a').forEach((a) => (a.hash === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   view.innerHTML = VIEWS[v](); view.dataset.v = v;
@@ -286,7 +286,7 @@ function apply() {
       <li><div><strong>${miss.length ? 'Some details are blank' : 'Main details filled'}</strong>${miss.length ? `<br><small>${esc(miss.map((g) => `${g[0]}: ${g[1]}`).join(' '))}</small>` : ''}</div>${miss.length ? '<button data-go="details">Fill</button>' : ''}</li>
       <li><div><strong>${noproof ? `${noproof} entr${noproof === 1 ? 'y has' : 'ies have'} no proof chosen` : 'Every entry has a proof'}</strong></div>${noproof ? '<button data-go="research">See</button>' : ''}</li>
     </ul>
-    <div class="row"><button class="go" data-act="make" data-k="word">Word file</button><button data-act="make" data-k="pdf">PDF</button></div></section>
+    <div class="row"><button class="go" data-act="make" data-k="word">Word file</button><button data-act="make" data-k="pdf">PDF</button><button data-go="evaluate">Check it first</button></div></section>
     <section><h2>Handing it in</h2><p>This page does not send anything to the University. Give three printed sets with proofs, and a soft copy, to the Director of your campus by 13-01-2027, 5:00 PM. Sign it by hand, and get the Head of the Institution's certificate signed.</p></section>
     <section><h2>Keep a copy</h2><p>Save everything you entered as a file, or load one you saved earlier. The certificates themselves are not in it.</p><div class="row"><button data-act="backup">Save a copy</button><button data-act="restore">Load a copy</button></div></section>`;
 }
@@ -410,6 +410,7 @@ document.addEventListener('click', (ev) => {
   else if (act === 'rmrow') { settle(); const old = S.profile; put('cas', 'profile', { ...old, [k]: old[k].filter((_, n) => n !== +i) }); draw(); toast('Removed.', 'Undo', () => { put('cas', 'profile', { ...S.profile, [k]: old[k] }); draw(); }); }
 });
 
+EVALUATE.wire(draw, () => { settle(); return APPLICATION.blocks(S.profile, S.years, list()); });
 refresh();
 connect();
 }

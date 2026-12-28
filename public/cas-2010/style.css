@@ -84,11 +84,16 @@ thead th{color:var(--navy);border-bottom:2px solid var(--navy);vertical-align:bo
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;padding-right:6px}
 tr.mine>*{background:var(--panel)}tr.mine>:first-child{box-shadow:inset 4px 0 var(--maroon);padding-left:12px}
 
+/* evaluation */
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:4px;border:1px solid #9aa8ba;color:var(--navy);text-decoration:none}.btn:hover{background:var(--panel)}
+.verdict{border:2px solid var(--navy);padding:18px 20px;display:grid;gap:6px}.verdict.yes{border-color:#1d5427}.verdict.yes h2{color:#1d5427}.verdict.no{border-color:var(--maroon)}.verdict.maybe h2{color:var(--navy)}
+#ev-result h2:focus{outline:none}#view td.n+td:not(.n),#view th.n+th:not(.n){padding-left:22px}#view table strong{font-weight:600}td small,th small{font-weight:400}
+
 footer{background:var(--navy);color:#dfe9f6;font-size:14px}footer .wrap{padding-block:22px;display:grid;gap:6px}footer a{color:#fff}
 [hidden]{display:none!important}
 @media(max-width:860px){.gate,.info{grid-template-columns:minmax(0,1fr);gap:32px}.info .jump{position:static}}
-@media(max-width:720px){.two,.form,.types{grid-template-columns:minmax(0,1fr)}#count{gap:12px}#count .bar{height:5px}
+@media(max-width:720px){#ev-result table{font-size:14px}#ev-result th,#ev-result td{padding-right:6px}#view #ev-result td.n+td:not(.n),#view #ev-result th.n+th:not(.n){padding-left:8px}#ev-result .state{margin:0;padding-inline:5px}.two,.form,.types{grid-template-columns:minmax(0,1fr)}#count{gap:12px}#count .bar{height:5px}
  .mast .wrap{flex-wrap:wrap;gap:8px 12px}.mast img{height:46px}.mast .uni{flex:1}#who{margin:0;width:100%;justify-content:space-between}
  #photo{height:170px}#place{bottom:auto;top:142px}#banner .wrap{padding:170px 0 0;min-height:0}.plaque{padding:18px 18px 16px}}
-@media print{.mast #who,#top,.jump,footer,#banner{display:none}}
+@media print{.mast #who,#top,.jump,footer,#banner,.panel,[data-ev],#g-back,.btn{display:none}tr{break-inside:avoid}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

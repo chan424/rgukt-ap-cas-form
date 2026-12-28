@@ -22,6 +22,10 @@ The `apiKey` of a Firebase web app is not a secret. Never put a service account 
 
 Each person's record is at `users/<their id>` in Firestore. Other users cannot open it. The owner of the Firebase project can see it in the console, and the sign-in page says so. Certificates are not uploaded: only their file names are kept.
 
+## Evaluation tab
+
+`evaluate.js` reads the Word file this site makes (or its saved `.json` copy), works the scores out again from the printed lines, and gives comments and a verdict. The file is read in the browser and is not uploaded. It depends on the headings and table columns written by `application.js`, so change both together. The blank committee form is in `files/`.
+
 ## Test
 
-`node --test scripts/cas-2010/rules.test.cjs`
+`node --test scripts/cas-2010/*.test.cjs`
