@@ -39,7 +39,7 @@ function connect() {
   if (!CLOUD.on) { local = true; Object.assign(S, stored() || {}); reveal(); return; }
   CLOUD.start((u) => {
     if (user && u?.uid !== user.uid) { pending.clear(); location.reload(); return; }   // signed out, or another person signed in
-    if (u && !user) { user = u; view.innerHTML = '<p>Opening your record…</p>'; follow(CLOUD.record(u.uid)); } else if (!u) gate();
+    if (u && !user) { user = u; gated = false; view.innerHTML = '<p>Opening your record…</p>'; follow(CLOUD.record(u.uid)); } else if (!u) { gated = true; draw(); }
   }).catch(() => { view.innerHTML = '<p>The sign-in service could not be reached. Check your internet connection and reload the page.</p>'; });
 }
 function follow(record) {
@@ -61,14 +61,27 @@ function follow(record) {
 }
 
 /* ---------- signing in ---------- */
+let gated = false;
+function guest() { view.innerHTML = `<div><p>You can read this without signing in.</p><div><button class="go" type="button" id="g-back">Go to sign in</button></div></div>${INFO.page()}`; $('g-back').onclick = () => { location.hash = ''; }; }
+const CAMPUS = { ongole: 'Ongole', 'rk-valley': 'RK Valley', nuzvid: 'Nuzvid', srikakulam: 'Srikakulam' };
+function scene() {   // the photo behind the title follows the campus chosen in the form
+  const k = Object.keys(CAMPUS).find((c) => S.profile.campus === 'RGUKT ' + CAMPUS[c]) || 'ongole';
+  if (!$('photo').src.endsWith(`img/${k}.jpg`)) $('photo').src = `img/${k}.jpg`;
+  $('place').textContent = `${CAMPUS[k]} campus`;
+}
 function gate() {
-  view.innerHTML = `<section style="max-width:460px"><h2>Sign in to your form</h2><p>Use your e-mail. Your work is saved as you type, and you can sign in again from any computer to continue.</p>
-    ${CLOUD.google ? '<button type="button" id="g-google">Continue with Google</button><p class="small">or use an e-mail and password</p>' : ''}
+  view.innerHTML = `<div class="gate"><section><h2>Sign in to your form</h2><p>Your work is saved as you type. Sign in again from any computer to continue.</p>
+    ${CLOUD.google ? '<button type="button" class="go" id="g-google">Continue with Google</button><p class="small">Or use an e-mail and password:</p>' : ''}
     <form id="gate" style="display:grid;gap:14px"><label>E-mail<input id="g-mail" type="email" autocomplete="email" required></label>
     <label>Password<input id="g-pass" type="password" autocomplete="current-password" minlength="8" required><small>At least 8 characters. Do not reuse your mail password.</small></label>
-    <div class="row"><button class="go" name="do" value="in">Sign in</button><button name="do" value="up">Create my account</button></div></form>
+    <div class="row"><button name="do" value="in">Sign in</button><button name="do" value="up">Create my account</button></div></form>
     <div><button type="button" class="plain" id="g-reset">I forgot my password</button></div><p id="g-say" role="alert"></p>
-    <p class="small">Other users cannot open your record. The person who runs this site's database could technically see what is saved in it.</p></section>`;
+    <p class="small">Made by an RGUKT faculty member, not an official University website. Other users cannot open your record. The person who runs this site's database could technically see what is saved in it.</p></section>
+    <section><h2>For teaching staff of all four campuses</h2>
+    <ul><li>Fill the University's CAS form once, item by item.</li><li>See your points at the top as you add each paper, course and duty.</li><li>Get the finished application as a Word or PDF file, ready to sign.</li></ul>
+    <div><button type="button" id="g-info">Read the rules and marks</button></div>
+    <div class="campuses">${Object.entries(CAMPUS).map(([k, n]) => `<figure><img src="img/${k}.jpg" alt="Main building, RGUKT ${n}" loading="lazy"><figcaption>${n}</figcaption></figure>`).join('')}</div></section></div>`;
+  $('g-info').onclick = () => { location.hash = 'info'; };
   const tell = (t) => { const el = $('g-say'); if (el) el.textContent = t; };
   const run = async (fn, done) => { tell('Please wait…'); try { await fn(); tell(done || ''); } catch (e) { tell(CLOUD.say(e)); } };
   if (CLOUD.google) $('g-google').onclick = () => run(CLOUD.withGoogle);
@@ -108,6 +121,7 @@ function refresh() {
   const days = Math.ceil((Date.parse(R.DEADLINE) - Date.now()) / 864e5);
   $('facts').innerHTML = [['Going for', r.st ? r.st.short : 'Not chosen'], [S.profile.lastPromotion || !r.from ? 'Last promotion' : 'Appointed, not promoted yet', R.fmt(r.from) || 'Not entered'], ['Eligible from', R.fmt(r.to) || 'Not known yet'], ['Last date to apply', days > 0 ? `13-01-2027 (${days} day${days === 1 ? '' : 's'})` : '13-01-2027 (passed)']]
     .map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('');
+  scene();
   $('sub').textContent = r.am ? 'UGC Regulations 2010, with the 4th Amendment of 2016' : 'UGC Regulations 2010, as ordered in G.O.Ms.No.38';
   const T = r.research.target, y = r.yearly, yG = r.am ? y.teaching : y.both, yN = r.am ? r.min.teaching : 100;
   const c = (go, have, of, lab, frac) => `<button data-go="${go}"><span class="fig">${have}<span> / ${of}</span></span><span class="lab">${lab}</span><div class="bar"><i style="width:${Math.min(100, Math.max(0, frac * 100)) || 0}%"></i></div></button>`;
@@ -120,17 +134,21 @@ function refresh() {
 }
 
 /* ---------- views ---------- */
-const VIEWS = { overview, details, yearly, research, apply };
+const VIEWS = { overview, details, yearly, research, apply, info: () => INFO.page(S.profile.stage) };
 const here = () => (VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'overview');
 function draw() {
-  if (!ready) return;
+  if (!ready) { if (gated) (here() === 'info' ? guest : gate)(); return; }
   const v = here(), openD = [...view.querySelectorAll('details[open]')].map((d) => d.id), known = view.dataset.v === v;
   document.querySelectorAll('nav a').forEach((a) => (a.hash === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   view.innerHTML = VIEWS[v](); view.dataset.v = v;
   if (known) view.querySelectorAll('details').forEach((d) => { d.open = openD.includes(d.id); });
 }
 function reveal() { ready = true; $('top').hidden = $('facts').hidden = false; $('who').hidden = !user; $('mail').textContent = user?.email || ''; if (!location.hash && !r.st && !S.profile.stage) history.replaceState?.(null, '', '#details'); refresh(); draw(); if (draft) dialog(); }
-addEventListener('hashchange', () => { draw(); scrollTo(0, 0); });
+addEventListener('hashchange', () => {   // a new tab opens at its own heading: the photo stays above it
+  draw(); const bar = document.querySelector('nav .wrap'), on = bar.querySelector('[aria-current]');
+  if (on) bar.scrollLeft = on.offsetLeft - bar.offsetLeft - 16;
+  scrollTo(0, ready ? $('banner').offsetTop + $('banner').offsetHeight : 0);
+});
 const adder = () => '<div class="row"><button class="go" data-act="pick">Add an entry</button></div>';
 const where = () => `<small id="saved">${esc(saveNote || (local ? 'Saved only in this browser' : 'Saved to your account'))}</small>`;
 

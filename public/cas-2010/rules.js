@@ -336,6 +336,6 @@ const RULES = (() => {
     return { relax, leave: projectLeave(p, ays, per), am, min, names, rows: am ? HOUR_ROWS : YEAR_ROWS, st, need, from, to, earliest, ays, per, yearly, items, research, checks, met: checks.filter((c) => c.ok === true).length };
   }
 
-  return { AM, UPTO_AM, HOUR_ROWS, CUTOFF, DEADLINE, STAGES, YEARLY, YEAR_ROWS, TYPES, GROUPS, CAPS2013, num, show, fmt, acYear, addYears, academicYears, share, points, yearScore, withClasses, evaluate, inPeriod, whenOf };
+  return { AM, RELAX, UPTO_AM, HOUR_ROWS, CUTOFF, DEADLINE, STAGES, YEARLY, YEAR_ROWS, TYPES, GROUPS, CAPS2013, num, show, fmt, acYear, addYears, academicYears, share, points, yearScore, withClasses, evaluate, inPeriod, whenOf };
 })();
 if (typeof module !== 'undefined') module.exports = RULES;
