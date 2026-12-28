@@ -332,7 +332,7 @@ const RULES = (() => {
       }
       if (p.stage === '2-3') add('course', 'One refresher, FDP or training programme of 2 to 3 weeks', nLong > 0 || (anyCourse ? false : null), 'Must fall in the assessment period.', 'research:course');
       if (p.stage === '3-4') {
-        add('course', 'One FDP or training programme of at least a week', inn.some((e) => e.type === 'course' && e.kind !== 'orient' && ['one', 'two'].includes(e.length)) || (anyCourse ? false : null), 'Must fall in the assessment period.', 'research:course');
+        add('course', 'One FDP or training programme of at least a week', inn.some((e) => e.type === 'course' && e.kind !== 'orient' && ['one', 'two'].includes(e.length)) || (anyCourse ? false : null), 'Must fall in the assessment period. The orders do not name refresher courses for this level.', 'research:course');
         const n = pubsIn(p.appointed || from, to); add('pubs', '3 publications as Assistant Professor', n >= 3 || (pubs.length ? false : null), `${n} found since ${fmt(p.appointed || from) || 'your appointment'}. Older ones count here even if they earn no points.`, 'research:paper');
       }
       if (p.stage === '4-5') {
