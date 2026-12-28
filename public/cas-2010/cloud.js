@@ -36,7 +36,7 @@ window.CLOUD = (() => {
     on: !!cfg.firebase?.apiKey, google: !!cfg.google, start, say, record,
     signIn: (e, p) => A.signInWithEmailAndPassword(auth, e, p),
     signUp: (e, p) => A.createUserWithEmailAndPassword(auth, e, p),
-    withGoogle: () => A.signInWithPopup(auth, new A.GoogleAuthProvider()),
+    withGoogle: () => { const g = new A.GoogleAuthProvider(); g.setCustomParameters({ prompt: 'select_account' }); return A.signInWithPopup(auth, g); },   // always ask which account
     reset: (e) => A.sendPasswordResetEmail(auth, e),
     signOut: () => A.signOut(auth),
   };
