@@ -123,13 +123,13 @@ function refresh() {
     .map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('');
   scene();
   $('sub').textContent = r.am ? 'UGC Regulations 2010, with the 4th Amendment of 2016' : 'UGC Regulations 2010, as ordered in G.O.Ms.No.38';
-  const T = r.research.target, y = r.yearly, yG = r.am ? y.teaching : y.both, yN = r.am ? r.min.teaching : 100;
+  const T = r.research.target, y = r.yearly, yG = r.am ? y.lowest : y.both, yN = r.am ? r.min.teaching : 100;
   const c = (go, have, of, lab, frac) => `<button data-go="${go}"><span class="fig">${have}<span> / ${of}</span></span><span class="lab">${lab}</span><div class="bar"><i style="width:${Math.min(100, Math.max(0, frac * 100)) || 0}%"></i></div></button>`;
   const both = r.am ? y.serviceSum + r.research.total : 0;
   $('count').innerHTML = (r.relax
     ? c('overview', R.show(both), r.min.both, both >= r.min.both ? 'Duties and research together: enough' : `Duties and research together: ${more(both, r.min.both)} more`, both / r.min.both)
     : c('research', R.show(r.research.total), T || '?', !T ? 'Research points' : r.research.total >= T ? 'Research points: enough' : `Research points: ${more(r.research.total, T)} more`, r.research.total / T) +
-    c('yearly', R.show(yG), yN, !y.started ? (r.am ? 'Teaching a year' : 'Teaching and service a year') : `Teaching a year${y.complete ? '' : `, ${y.started} of ${y.total} years in`}${yG >= yN ? (y.complete ? ': enough' : ': enough so far') : `: ${more(yG, yN)} more`}`, yG / yN)) +
+    c('yearly', R.show(yG), yN, !y.started ? (r.am ? 'Teaching a year' : 'Teaching and service a year') : `${r.am ? 'Teaching, lowest year' : 'Teaching a year'}${y.complete ? '' : `, ${y.started} of ${y.total} years in`}${yG >= yN ? (y.complete ? ': enough' : ': enough so far') : `: ${more(yG, yN)} more`}`, yG / yN)) +
     c('overview', r.met, r.checks.length || '?', 'Conditions met', r.met / r.checks.length);
 }
 
@@ -186,6 +186,7 @@ function overview() {
       ${compare()}
       ${r.research.total && !r.am ? `<p class="small">UGC's 2013 amendment limits how much each kind of research can count. G.O.Ms.No.38 does not print those limits. If the committee applies them, your ${R.show(r.research.total)} becomes about <strong>${R.show(r.research.capped)}</strong>${r.research.capped < r.research.target ? `, below the ${r.research.target} you need` : ''}.</p>` : ''}
       ${r.research.target && r.research.total < r.research.target && S.profile.stage !== '1-2' && !r.am ? '<p class="small">If this period alone falls short, the G.O. also allows the research minimum to be met over two stages taken together. This page counts the present period only.</p>' : ''}
+      ${r.am && S.profile.stage === '4-5' ? '<p class="small">Table III of the 2016 amendment lets you combine the assessment periods of Stages 2 and 3 to reach the minimum, if required. This page counts the present period only.</p>' : ''}
     </section></div>`;
 }
 const compare = () => {
@@ -204,7 +205,7 @@ const PF = {
     { id: 'faculty', label: 'Faculty', type: 'select', opts: [['sci', 'Engineering or sciences'], ['arts', 'Languages, humanities, social sciences or management']], help: 'Changes the project and consultancy limits.' },
     { id: 'appointed', label: 'Date of appointment in the University', type: 'date' },
     { id: 'lastPromotion', label: 'Date of last promotion', type: 'date', help: 'Never promoted? Leave blank. Your appointment date is used.' },
-    { id: 'relax', label: 'G.O.Ms.No.14 relaxation, clause VII(b)', type: 'select', def: 'no', opts: [['no', 'Not applied'], ['yes', 'Applied: teaching score exempt']], wide: 1, when: (p) => p.rules === 'am2016' && !!R.AM[p.stage], help: 'Choose Applied only if the University agrees in writing. Enclose its letter.' },
+    { id: 'relax', label: 'G.O.Ms.No.14 relaxation, clause VII(b)', type: 'select', def: 'no', opts: [['no', 'Not applied'], ['yes', 'Applied: teaching score exempt']], wide: 1, when: (p) => p.rules === 'am2016' && !!R.RELAX[p.stage], help: 'Choose Applied only if the University agrees in writing. Enclose its letter.' },
     { id: 'leaveFrom', label: 'Study leave began on', type: 'date' }, { id: 'leaveTo', label: 'Study leave ended on', type: 'date', help: 'As in your orders. Used only for a separate projection, never for the scores claimed.' }, { id: 'leaveWorked', label: 'Kept working after leave began, until', type: 'date', help: 'Only if you have proof. That time is then counted as worked in the projection.' },
     { id: 'stage3', label: 'Date you entered Level 12 (AGP 8000)', type: 'date', when: (p) => p.stage === '4-5' },
     { id: 'eligible', label: 'Date of eligibility, only if later than worked out', type: 'date', help: 'Leave blank to use the earliest date.' }],
@@ -244,7 +245,7 @@ const worked = () => (!r.st ? 'Choose your promotion to see your target.' : !r.f
 
 /* yearly */
 const yearSum = (y) => { const s = r.per[y]; return !s.started ? 'Not filled' : r.am ? `Teaching ${R.show(s.one)}, service ${R.show(s.two)}` : `${R.show(s.both)} of 100`; };
-const yearNote = (y) => { const s = r.per[y]; if (r.am) return !s.started ? 'Fill this year to see its score.' : `Teaching is ${R.show(s.one)} of ${r.min.teaching} needed on average. Service adds ${R.show(s.two)} to the ${r.min.service} needed over the whole period.`; const bad = [s.one < 75 && `teaching is ${R.show(s.one)}, needs 75`, s.two < 15 && `service is ${R.show(s.two)}, needs 15`, s.both < 100 && `together ${R.show(s.both)}, needs 100`].filter(Boolean); return !s.started ? 'Fill this year to see its score.' : bad.length ? `Short this year: ${bad.join('; ')}. The average over all years is what counts.` : 'This year meets all three minimums.'; };
+const yearNote = (y) => { const s = r.per[y]; if (r.am) return !s.started ? 'Fill this year to see its score.' : `Teaching is ${R.show(s.one)} of ${r.min.teaching} needed in each year. Service adds ${R.show(s.two)} to the ${r.min.service} needed over the whole period.`; const bad = [s.one < 75 && `teaching is ${R.show(s.one)}, needs 75`, s.two < 15 && `service is ${R.show(s.two)}, needs 15`, s.both < 100 && `together ${R.show(s.both)}, needs 100`].filter(Boolean); return !s.started ? 'Fill this year to see its score.' : bad.length ? `Short this year: ${bad.join('; ')}. The average over all years is what counts.` : 'This year meets all three minimums.'; };
 const classBoxes = (y, v, help) => (v.fromClasses ? `<div class="wide panel"><strong>Classes taken: ${esc(v.taught)} of ${esc(v.assigned)}</strong><small>Added up from ${v.fromClasses} semester entr${v.fromClasses === 1 ? 'y' : 'ies'}. Edit them under Supporting entries.</small></div>`
   : `<label>Classes assigned in the year<input id="y-${y}-assigned" name="${y}.assigned" inputmode="numeric" value="${esc(v.assigned)}"></label><label>Classes you took<input id="y-${y}-taught" name="${y}.taught" inputmode="numeric" value="${esc(v.taught)}"><small>${help}</small></label>`);
 function yearly() {

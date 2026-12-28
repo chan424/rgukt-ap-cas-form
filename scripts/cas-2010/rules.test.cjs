@@ -69,7 +69,26 @@ t('2016 amendment: a full case, hours and the lecture cap', () => {
   r = R.evaluate(p, y, [...es, ...[3, 4, 5].map((id) => ({ id, type: 'invited', level: 'intl', date: '2020-05-01' }))]); a.equal(r.research.total, 60); a.equal(r.research.talkLost, 11);
   r = R.evaluate(p, {}, es); a.equal(r.checks.find((c) => c.id === 'svc').ok, null);
   r = R.evaluate({ ...p, rules: 'go38' }, y, es); a.equal(r.research.total, 20); a.equal(r.research.target, 100); a.equal(r.am, false);
-  a.equal(R.evaluate({ ...p, stage: '4-5' }).am, false);
+});
+t('2016 amendment, Table II(A): minimums for every level', () => {
+  const M = { '1-2': [80, 50, 20, 90], '2-3': [80, 50, 50, 120], '3-4': [75, 50, 75, 150], '4-5': [70, 50, 100, 180], '5-6': [70, 100, 400, 600] };
+  for (const k in M) { a.deepEqual([R.AM[k].teaching, R.AM[k].service, R.AM[k].research, R.AM[k].both], M[k]); a.equal(R.evaluate({ stage: k, rules: 'am2016' }).am, true); }
+});
+t('2016 amendment, Table I: maximums and divisors by post', () => {
+  const T = { '2-3': [[70, 7.5], [20, 10], [10, 10]], '4-5': [[60, 7.75], [20, 10], [15, 10]], '5-6': [[60, 7.75], [10, 10], [20, 10]] };
+  for (const k in T) { const w = R.hourRows(k); a.deepEqual(w.slice(0, 3).map((x) => [x.max, x.per]), T[k]); a.deepEqual(w.slice(3).map((x) => [x.max, x.per]), Array(3).fill([15, 10])); }
+});
+t('2016 amendment, Table I: awards, policy documents, and awards outside the 20% limit', () => {
+  const Q = (e) => R.points(e, 'sci', true).pts;
+  a.deepEqual(['intl', 'nat', 'state', 'other'].map((level) => Q({ type: 'award', level })), [15, 10, 5, 0]); a.equal(R.points({ type: 'award', level: 'intl' }).pts, 0);
+  a.deepEqual(['intl', 'nat', 'state', 'local'].map((level) => Q({ type: 'outcome', level })), [30, 20, 10, 5]); a.equal(R.points({ type: 'outcome', level: 'state' }).pts, 0);
+  const p = { stage: '2-3', lastPromotion: '2018-03-01', rules: 'am2016' }, d = '2020-05-01', r = R.evaluate(p, {}, [{ id: 1, type: 'award', level: 'intl', date: d }, { id: 2, type: 'invited', level: 'intl', date: d }, { id: 3, type: 'invited', level: 'intl', date: d }]);
+  a.equal(r.research.groups.E, 25); a.equal(r.research.talkLost, 4);
+});
+t('2016 amendment: the teaching minimum is for each year', () => {
+  const p = { stage: '2-3', lastPromotion: '2018-07-01', rules: 'am2016' }, full = { h_teach: 525, h_exam: 200, h_innov: 100 }, ys = ['2018-19', '2019-20', '2020-21', '2021-22', '2022-23'];
+  const y = Object.fromEntries(ys.map((k) => [k, full])), ok = (v) => R.evaluate(p, v, []).checks.find((c) => c.id === 'teaching').ok;
+  a.equal(ok(y), true); a.equal(ok({ ...y, '2020-21': { h_teach: 300 } }), false); a.equal(ok({ '2018-19': full }), null);
 });
 t('the same lessons entered twice count once', () => {
   const p = { stage: '2-3', degree: 'mphil', lastPromotion: '2018-03-01', rules: 'am2016' }, u = 'https://www.youtube.com/@x';

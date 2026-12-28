@@ -21,7 +21,7 @@ t('a sound application passes and agrees with the counter', () => {
 t('every rule set and level agrees with the counter', () => {
   for (const stage of Object.keys(R.STAGES)) for (const rules of ['', 'am2016']) for (const relax of ['', 'yes']) {
     const last = '2018-07-01', p = { ...P, stage, rules, relax, lastPromotion: last, eligible: '' }, y = fill({ ...good, assigned: 100, taught: 90, prep: 15, innov: 10, exam: 20, cocurr: 15, admin: 10, profdev: 5 }, TEN);
-    const es = [paper('1', { impact: 6, authors: 3, role: 'first' }), paper('2', { kind: 'nonref' }), fdp, E('b', { type: 'book', kind: 'book', level: 'nat', title: 'B', date: '2020-01-01' }), E('t', { type: 'talk', level: 'intl', title: 'T', date: '2020-02-02' }), E('i', { type: 'invited', level: 'intl', title: 'I', date: '2020-02-03' }), E('m', { type: 'elearn', modules: 3, title: 'M', date: '2020-02-04' }), E('j', { type: 'project', amount: 12, title: 'G', from: '2019-01-01', to: '2020-01-01' }), E('k', { type: 'consult', amount: 60, title: 'K', from: '2019-01-01', to: '2020-01-01' })];
+    const es = [paper('1', { impact: 6, authors: 3, role: 'first' }), paper('2', { kind: 'nonref' }), fdp, E('b', { type: 'book', kind: 'book', level: 'nat', title: 'B', date: '2020-01-01' }), E('t', { type: 'talk', level: 'intl', title: 'T', date: '2020-02-02' }), E('i', { type: 'invited', level: 'intl', title: 'I', date: '2020-02-03' }), E('m', { type: 'elearn', modules: 3, title: 'M', date: '2020-02-04' }), E('i2', { type: 'invited', level: 'nat', title: 'I2', date: '2020-02-05' }), E('w', { type: 'award', level: 'nat', title: 'W', date: '2020-02-06' }), E('j', { type: 'project', amount: 12, title: 'G', from: '2019-01-01', to: '2020-01-01' }), E('k', { type: 'consult', amount: 60, title: 'K', from: '2019-01-01', to: '2020-01-01' })];
     const v = V.judge(V.fromBlocks(APP.blocks(p, y, es))), r = R.evaluate(p, y, es);
     a.ok(Math.abs(v.three - r.research.total) < .3, `${stage} ${rules} ${relax}: ${v.three} and ${r.research.total}`); a.equal(v.fix.filter((x) => x.where === 'Research' || x.where === 'Teaching by year').length, 0, `${stage} ${rules}`);
   }
@@ -58,4 +58,8 @@ t('files are read, and wrong ones get a plain message', async () => {
   const copy = JSON.stringify({ profile: P, years: fill(good), entries: { 1: paper('1', { impact: 3 }), 2: paper('2', { impact: 3 }), c: fdp } }); a.equal(V.judge(await V.open(new File([copy], 'a.json'), APP.blocks)).verdict.k, 'yes');
   for (const [bytes, re] of [['%PDF-1.7', /PDF/], [new Uint8Array([0xd0, 0xcf, 0x11, 0xe0]), /old \.doc/], ['hello', /Word file/], ['{"a":1}', /not a copy/], [new Uint8Array([0x50, 0x4b, 3, 4]), /damaged/], [zip('x.txt', 'a'), /not a Word/]]) await a.rejects(V.open(new File([bytes], 'f'), APP.blocks), (e) => e instanceof V.Bad && re.test(e.message));
   a.throws(() => V.judge([{ t: 'Something else' }]), V.Bad);
+});
+t('2016 amendment: one year below the teaching minimum is short, even if the average is enough', () => {
+  const y = fill(good); y['2020-21'] = { ...good, h_teach: 100 }; const v = judge({}, y, [paper('1', { impact: 3 }), paper('2', { impact: 3 }), fdp]);
+  a.equal(v.verdict.k, 'no'); a.equal(v.rows[0].ok, false); a.ok(v.fix.some((x) => x.t.includes('2020-21')));
 });

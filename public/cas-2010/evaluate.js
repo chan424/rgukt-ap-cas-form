@@ -72,15 +72,16 @@ const EVALUATE = (() => {
     const mods = w.match(/each of (\d+) modules?/), plus = [...w.matchAll(/plus (\d+(?:\.\d+)?) for/g)].map((x) => +x[1]), share = w.match(/share is (\d+(?:\.\d+)?)%/);
     return r2((+m[1] * (mods ? +mods[1] : 1) + sum(plus)) * (share ? +share[1] / 100 : 1));
   }
+  const i_award = (g, work) => g === 'E' && /award|fellowship/i.test(work || '');
   // The most one claim can earn, from Table I. Used so a figure typed by hand cannot pass.
-  const top = (g, am) => ({ A: am ? 50 : 40, B: am ? 30 : 50, C: 50, D: am ? 15 : 10, E: am ? 7 : 20 })[g] ?? Infinity;
+  const top = (g, am) => ({ A: am ? 50 : 40, B: am ? 30 : 50, C: 50, D: am ? 15 : 10, E: am ? 15 : 20 })[g] ?? Infinity;
 
   function judge(doc) {
     const f = parse(doc), am = f.am, st = R.STAGES[f.stage], relax = am && f.relax && !!R.RELAX[f.stage], min = am ? R.AM[f.stage] : null, fmt = R.fmt, show = R.show;
     const fix = [], check = [], good = [], say = (a, t, where) => a.push({ t, where });
 
     /* years */
-    const ays = f.act[0].slice(1).filter((h) => /^\d{4}-\d\d$/.test(h)), defs = am ? R.HOUR_ROWS : R.YEAR_ROWS, sheet = {}, years = ays.map((y) => ({ y, one: 0, two: 0, claimedOne: 0, claimedTwo: 0, notes: [], filled: false }));
+    const ays = f.act[0].slice(1).filter((h) => /^\d{4}-\d\d$/.test(h)), defs = am ? R.hourRows(f.stage) : R.YEAR_ROWS, sheet = {}, years = ays.map((y) => ({ y, one: 0, two: 0, claimedOne: 0, claimedTwo: 0, notes: [], filled: false }));
     for (const r of f.act.slice(1)) sheet[r[0].replace(/ \([^)]*\)$/, '')] = r;
     years.forEach((Y, i) => {
       for (const d of defs) {
@@ -121,15 +122,18 @@ const EVALUATE = (() => {
         if (p && !p[2]) ask('The journal name is missing.');
         ask('Attach the first page, proof of the journal\'s listing for that date, and the journal\'s web page showing the publishing date.');
       }
+      if (am && g === 'B') ask('Attach the title page with the ISBN, and show that the book is approved by the University and posted on its website.');
+      if (i_award(g, work)) ask('Attach the award letter, and show that an academic body gave it at this level.');
       if (g === 'F') ask('The University decides what counts as one module. Attach the certificate and the module list.');
       if (claimed && !f.enclosures.some((e) => { const n = norm(e); return n && (n.includes(key.slice(0, 60)) || (n.length > 12 && key.includes(n))); })) ask('Not found by name in your list of enclosures.');
       if (!claimed && level === 'good') { level = 'check'; notes.push(work || 'No points claimed.'); }
-      return { g, title, date, claimed, ok: r2(ok), notes, level };
+      return { g, title, date, award: /award|fellowship/i.test(work || ''), claimed, ok: r2(ok), notes, level };
     });
-    const names = am ? { A: 'Research papers', B: 'Books and chapters', C: 'Projects and patents', D: 'Research guidance', E: 'Conference papers and invited lectures', F: 'E-learning modules' } : R.GROUPS;
+    const names = am ? { A: 'Research papers', B: 'Books and chapters', C: 'Projects and patents', D: 'Research guidance', E: 'Awards, conference papers and invited lectures', F: 'E-learning modules' } : R.GROUPS;
     const groups = Object.keys(names).map((g) => { const its = items.filter((i) => i.g === g), stated = f.groupTable.find((r) => r[0].startsWith(`III (${g})`)); return { g, name: names[g], claimed: stated ? num(stated[1]) : sum(its.map((i) => i.claimed)), ok: sum(its.map((i) => i.ok)) }; });
     const E = groups.find((x) => x.g === 'E');
-    if (am) { const cap = .2 * min.research; if (E.ok > cap) { say(check, `Conference papers and lectures add up to ${show(E.ok)}, but only ${show(cap)} count (20% of the research minimum).`, 'Research'); E.ok = cap; } }
+    if (am) { // The limit is on lectures and papers, III(E)(ii). Awards, III(E)(i), are outside it.
+      const cap = .2 * min.research, talks = sum(items.filter((i) => i.g === 'E' && !i.award).map((i) => i.ok)); if (talks > cap) { say(check, `Conference papers and lectures add up to ${show(talks)}, but only ${show(cap)} count (20% of the research minimum). Awards are not limited.`, 'Research'); E.ok = r2(E.ok - talks + cap); } }
     else {
       const isCourse = (i) => i.g === 'E' && f.courses.some((c) => norm(c[0]).startsWith(norm(i.title))), courses = sum(items.filter(isCourse).map((i) => i.ok));
       if (courses > 30) { say(check, `Courses add up to ${show(courses)}, but only 30 count.`, 'Research'); E.ok = r2(E.ok - courses + 30); }
@@ -143,8 +147,9 @@ const EVALUATE = (() => {
     if (relax) add('Categories II and III together', R.RELAX[f.stage], claimTwo + claimThree, two + three, two + three >= R.RELAX[f.stage]);
     else if (am) {
       const low = years.filter((y) => y.filled && y.one < min.teaching);
-      add('Category I, average a year', min.teaching, claimOne, one, yearly(one >= min.teaching));
-      if (one >= min.teaching && low.length) say(check, `The average is enough, but ${low.map((y) => y.y).join(', ')} is below ${min.teaching}. The 2016 amendment gives the minimum for each year, so the committee may ask about it.`, 'Teaching by year');
+      const least = (k) => (filled.length ? Math.min(...filled.map((y) => y[k])) : 0);
+      add('Category I, each year (lowest year shown)', min.teaching, least('claimedOne'), least('one'), yearly(!low.length));
+      if (low.length) say(fix, `Below ${min.teaching} in ${low.map((y) => `${y.y} (${show(y.one)})`).join(', ')}. Table II(A) of the 2016 amendment asks for ${min.teaching} in each year.`, 'Teaching by year');
       add('Category II, whole period', min.service, claimTwo, two, two >= min.service); add('Category III, whole period', min.research, claimThree, three, three >= min.research);
       add('Categories II and III together', min.both, claimTwo + claimThree, two + three, two + three >= min.both);
     } else {
@@ -178,6 +183,7 @@ const EVALUATE = (() => {
       say(check, 'The form uses the relaxation in G.O.Ms.No.14, clause 2.8 VII(b). Attach the University\'s letter confirming that it covers your assessment period.', 'Rule used');
       say(check, `The clause says Categories II and III are taken together, but the row in Table A is headed "Category III". ${three >= R.RELAX[f.stage] ? 'You have enough in Category III alone, so either reading is safe.' : `Category III alone is ${show(three)}, below ${R.RELAX[f.stage]}. Get the University to confirm the "together" reading in writing.`}`, 'Rule used');
     }
+    if (am && f.stage === '4-5' && rows.some((x) => x.ok === false)) say(check, 'Table III of the 2016 amendment lets you combine the assessment periods of Stages 2 and 3 to reach the minimum, if required. This check covers only the period in the file.', 'Rule used');
     if (am && filled.length) say(check, 'Keep registers, timetables and duty orders that support the hours claimed in each year.', 'Teaching by year');
     if (!fix.length && !items.some((i) => i.level === 'fix')) say(good, 'The totals agree with the entries.', 'Score sheet');
     if (seen.size === items.length && items.length) say(good, 'No research work is claimed twice.', 'Research');
@@ -186,9 +192,9 @@ const EVALUATE = (() => {
     /* how it comes out under the other readings the committee may take */
     const others = [];
     if (am && R.RELAX[f.stage]) {
-      const L = R.RELAX[f.stage], full = one >= min.teaching && !partial && two >= min.service && three >= min.research && two + three >= min.both;
+      const L = R.RELAX[f.stage], worst = filled.length ? Math.min(...filled.map((y) => y.one)) : 0, full = worst >= min.teaching && !partial && two >= min.service && three >= min.research && two + three >= min.both;
       if (!relax) others.push(['With the relaxation in G.O.Ms.No.14, II and III together', `${show(two + three)} of ${L}`, two + three >= L]);
-      if (relax) { others.push(['Relaxation, but only Category III is counted', `${show(three)} of ${L}`, three >= L]); others.push(['2016 amendment without the relaxation', `Teaching ${show(one)} of ${min.teaching} a year; II ${show(two)} of ${min.service}; III ${show(three)} of ${min.research}; together ${show(two + three)} of ${min.both}`, full]); }
+      if (relax) { others.push(['Relaxation, but only Category III is counted', `${show(three)} of ${L}`, three >= L]); others.push(['2016 amendment without the relaxation', `Teaching, lowest year ${show(worst)} of ${min.teaching}; II ${show(two)} of ${min.service}; III ${show(three)} of ${min.research}; together ${show(two + three)} of ${min.both}`, full]); }
     }
     const all = [...rows.map((x) => x.ok), ...cond.map((x) => x.ok)], short = [...rows, ...cond].filter((x) => x.ok === false).map((x) => x.label);
     const verdict = short.length ? { k: 'no', t: 'Not enough yet', d: `Short on: ${short.join('; ')}.` } : all.includes(null) ? { k: 'maybe', t: 'Cannot be decided yet', d: `Still open: ${[...rows, ...cond].filter((x) => x.ok === null).map((x) => x.label).join('; ')}.` }

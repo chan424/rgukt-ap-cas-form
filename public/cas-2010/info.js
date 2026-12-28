@@ -18,7 +18,7 @@ window.INFO = (() => {
 
     orders: ['Which order says what', () => table('', ['Order', 'What it means for you'], [
       ['UGC Regulations 2010', 'The base rules. They brought in the API points and the three categories.'],
-      ['UGC 2nd Amendment, 2013', 'Limits how much each kind of research can count: papers 30%, books 25%, projects 20%, guidance 10%, courses and talks 15%. G.O.Ms.No.38 does not print these limits, so ask your campus if they will be used.'],
+      ['UGC 2nd Amendment, 2013', 'Limits how much each kind of research can count: papers 30%, books 25%, projects 20%, guidance 10%, courses and talks 15%. G.O.Ms.No.38 does not print these limits, so ask your campus if they will be used. Clause 4 of the 4th Amendment, 2016, removed these limits.'],
       ['G.O.Ms.No.38, 23-06-2016', 'The Andhra Pradesh order that adopts the UGC 2010 Regulations for State universities.'],
       ['UGC 4th Amendment, 11-07-2016', 'Changes the points table. Teaching and duties are counted by hours, courses move from research to Category II, and e-learning modules earn research points.'],
       ['UGC Regulations 2018, 18-07-2018', 'A new method with yearly grades instead of API points for CAS. This website does not score that method.'],
@@ -45,14 +45,15 @@ window.INFO = (() => {
         '<strong>With the 2016 amendment:</strong> separate minimums for each category, and one for II and III together.',
         '<strong>With the relaxation:</strong> no score needed in Category I and no separate minimum for II or III. Only II and III together must reach the Table A figure.'])],
 
-    minimum: ['Points you need', (mine) => table('For teachers in University departments', ['Promotion', N('Research, G.O.38'), N('2016: teaching a year'), N('2016: duties, whole period'), N('2016: research, whole period'), N('2016: duties and research together'), N('Table A: duties and research together')],
-      stages.map(([k, s]) => { const a = R.AM[k]; return [s.short, s.research, ...(a ? [a.teaching, a.service, a.research, a.both] : Array(4).fill('–')), { ...R.RELAX, '4-5': 120 }[k] ?? '–']; }), mine)
-      + li(['A dash means this form does not score that promotion under those rules. Ask your campus for the figure.', 'Example, Level 11 to 12 with the relaxation: 45 points for duties and 55 for research make 100, which is enough.',
+    minimum: ['Points you need', (mine) => table('For teachers in University departments', ['Promotion', N('Research, G.O.38'), N('2016: teaching, each year'), N('2016: duties, whole period'), N('2016: research, whole period'), N('2016: duties and research together'), N('Table A: duties and research together')],
+      stages.map(([k, s]) => { const a = R.AM[k]; return [s.short, s.research, ...(a ? [a.teaching, a.service, a.research, a.both] : Array(4).fill('–')), R.RELAX[k] ?? '–']; }), mine)
+      + li(['A dash means Table A gives no figure for that promotion.', 'Under the 2016 amendment, extra points in Category II or Category III can make up the minimum for the two together. Each category must still reach its own minimum.', 'For Level 13A to 14, Table III lets you combine the assessment periods of Stages 2 and 3, if required.', 'Example, Level 11 to 12 with the relaxation: 45 points for duties and 55 for research make 100, which is enough.',
         '<strong>Be careful with the relaxation.</strong> G.O.Ms.No.14 gives it "upto the date of notification" of the 2018 Regulations. Ask the University to confirm in writing that it covers your period, and enclose the letter.'])],
 
     teaching: ['Marks for teaching and duties', () => '<h3>With the 2016 amendment: count your hours</h3>'
-      + table('', ['Work', 'What it includes', N('Hours for 1 point'), N('Most in a year')], R.HOUR_ROWS.map((w) => [`${w.cat === 1 ? 'I' : 'II'}. ${w.label}`, w.help.replace(/ ?\d+ hours earn all \d+\./, '') || 'Projects, ICT, revised syllabus, mentoring', num(w.per), w.max]))
-      + li(['Example: 150 hours of classes in a year is 150 ÷ 7.5 = 20 points.', 'Example: 80 hours in FDPs and courses is 80 ÷ 10 = 8 points, in Category II.', 'Claim only hours you really spent, and count the same hours once.'])
+      + table('Assistant Professors', ['Work', 'What it includes', N('Hours for 1 point'), N('Most in a year')], R.HOUR_ROWS.map((w) => [`${w.cat === 1 ? 'I' : 'II'}. ${w.label}`, w.help.replace(/ ?\d+ hours earn all \d+\./, '') || 'Projects, ICT, revised syllabus, mentoring', num(w.per), w.max]))
+      + li(['Example: 150 hours of classes in a year is 150 ÷ 7.5 = 20 points.', 'Example: 80 hours in FDPs and courses is 80 ÷ 10 = 8 points, in Category II.', 'Claim only hours you really spent, and count the same hours once.',
+        '<strong>Associate Professors:</strong> teaching is hours ÷ 7.75, up to 60. Exams up to 20. New methods and mentoring up to 15.', '<strong>Professors:</strong> teaching is hours ÷ 7.75, up to 60. Exams up to 10. New methods and mentoring up to 20.', 'The University may set a minimum, "say 75%", for teaching work and give no marks below it.'])
       + '<h3>G.O.Ms.No.38 as issued: claim up to the maximum</h3>'
       + table('', ['Work', 'What it includes', N('Most in a year')], R.YEAR_ROWS.map((w) => [`${w.cat === 1 ? 'I' : 'II'}. ${w.label}`, w.help, w.max]))
       + li(['A university may set a minimum, "say 80%", for classes taken and exam duties, and give no marks below it. Ask your campus if one is used.'])],
@@ -63,7 +64,8 @@ window.INFO = (() => {
         ['Paper in a recognised journal with ISSN, not refereed', { type: 'paper', kind: 'nonref' }], ['Full paper in conference proceedings', { type: 'paper', kind: 'proc' }],
         ['Book, international publisher', { ...B, kind: 'book', level: 'intl' }], ['Book, national publisher', { ...B, kind: 'book', level: 'nat' }], ['Book, local publisher', { ...B, kind: 'book', level: 'local' }], ['Chapter, international book', { ...B, kind: 'chapter', level: 'intl' }], ['Chapter, national book', { ...B, kind: 'chapter', level: 'nat' }],
         ['Project above Rs.30 lakh', { type: 'project', amount: 31 }], ['Project above Rs.5 lakh, up to 30', { type: 'project', amount: 20 }], ['Project above Rs.1 lakh, up to 5', { type: 'project', amount: 3 }], ['Consultancy, for each Rs.10 lakh', { type: 'consult', amount: 10 }],
-        ['Patent or policy, international', { type: 'outcome', level: 'intl' }], ['Patent or policy, national', { type: 'outcome', level: 'nat' }],
+        ['Patent or policy, international', { type: 'outcome', level: 'intl' }], ['Patent, national, or policy for the Central Government', { type: 'outcome', level: 'nat' }], ['Policy for a State Government', { type: 'outcome', level: 'state' }], ['Policy for a local body', { type: 'outcome', level: 'local' }],
+        ['Award or fellowship from an academic body, international', { type: 'award', level: 'intl' }], ['The same, national', { type: 'award', level: 'nat' }], ['Award, State or University level', { type: 'award', level: 'state' }],
         ['Ph.D. awarded to your scholar', { type: 'guidance', kind: 'phd' }], ['Ph.D. thesis submitted', { type: 'guidance', kind: 'thesis' }], ['M.Phil. awarded', { type: 'guidance', kind: 'mphil' }],
         ['Conference paper presented, international', { type: 'talk', level: 'intl' }], ['Conference paper presented, national', { type: 'talk', level: 'nat' }], ['Invited lecture, international', { type: 'invited', level: 'intl' }], ['Invited lecture, national', { type: 'invited', level: 'nat' }],
         ['Course or FDP, two weeks or more', { type: 'course', kind: 'fdp', length: 'two' }], ['Course or FDP, one week', { type: 'course', kind: 'fdp', length: 'one' }], ['E-learning module, each', { type: 'elearn', modules: 1 }]];
@@ -71,7 +73,7 @@ window.INFO = (() => {
         + li(['In the 2016 column a refereed paper gets these points only if the journal is in the UGC list. The G.O.38 table stops at impact factor 10, so this form gives the same 40 above it.', '<strong>Journals:</strong> G.O.Ms.No.20 counts only papers in journals listed in Scopus, Web of Science or UGC-CARE. Keep a printout of the listing with each paper.',
           '<strong>Proceedings papers</strong> are not in the 2016 table. They can count only as a book chapter, if the proceedings came out as a book and the University accepts it.',
           '<strong>One work, one claim.</strong> A paper presented at a conference and printed in its proceedings is counted once.',
-          'Under G.O.Ms.No.38 all courses together stop at 30 points. In the 2016 table, conference papers and lectures together stop at 20% of the research minimum.',
+          'Under G.O.Ms.No.38 all courses together stop at 30 points. In the 2016 table, conference papers and lectures together stop at 20% of the research minimum. Awards are outside this limit.', 'Books and chapters under the 2016 table need an ISBN or ISSN, and must be approved by the University and posted on its website.',
           'In languages, humanities, social sciences and management the project and consultancy amounts are lower. The form applies them when you choose your faculty.']);
     }],
 
