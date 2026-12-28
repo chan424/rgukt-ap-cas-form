@@ -5,9 +5,9 @@ Live at https://chan424.github.io/rgukt-ap-cas-form/cas-2010/
 
 Scores are a self-assessment. The University's committee gives the final score.
 
-## Switch on login (one time, free)
+## Login setup
 
-Until this is done the page works without login and saves only in the visitor's browser.
+Login runs on the Firebase project `rgukt-cas-form`, already named in `config.js`. To run your own copy, follow these steps with your own project. With an empty `apiKey` the page works without login and saves only in the visitor's browser.
 
 1. Open https://console.firebase.google.com, choose **Create a project**. Google Analytics is not needed.
 2. **Authentication > Get started > Sign-in method**: turn on **Email/Password** and **Google**.

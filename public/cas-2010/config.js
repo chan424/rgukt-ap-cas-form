@@ -4,9 +4,9 @@
 window.CAS_CONFIG = {
   google: true,          // show the "Continue with Google" button
   firebase: {
-    apiKey: '',
-    authDomain: '',
-    projectId: '',
-    appId: '',
+    apiKey: 'AIzaSyAQ1_kBM6X025r-_RMKWxEsWgyvR1b6164',
+    authDomain: 'rgukt-cas-form.firebaseapp.com',
+    projectId: 'rgukt-cas-form',
+    appId: '1:428883983198:web:e17b3647f5069bdd09edcf',
   },
 };
