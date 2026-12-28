@@ -1,3 +1,4 @@
+'use strict';   // keeps the functions below off the window object, so none can replace a browser command
 {
 const R = RULES, $ = (id) => document.getElementById(id), view = $('view'), dlg = $('dlg');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -35,7 +36,7 @@ const stored = () => { try { const o = JSON.parse(localStorage.getItem(LS) || '{
 const isBlank = (o) => !Object.keys(o.profile || {}).length && !Object.keys(o.entries || {}).length && !Object.keys(o.years || {}).length;
 
 function connect() {
-  if (!CLOUD.on) { local = true; Object.assign(S, stored() || {}); open(); return; }
+  if (!CLOUD.on) { local = true; Object.assign(S, stored() || {}); reveal(); return; }
   CLOUD.start((u) => {
     if (user && u?.uid !== user.uid) { pending.clear(); location.reload(); return; }   // signed out, or another person signed in
     if (u && !user) { user = u; view.innerHTML = '<p>Opening your record…</p>'; follow(CLOUD.record(u.uid)); } else if (!u) gate();
@@ -47,7 +48,7 @@ function follow(record) {
   const got = new Set();
   const arrive = (key, snap, take) => {
     take(); if (!snap.metadata.fromCache) got.add(key);
-    if (got.size === 3 && !ready) { clearTimeout(slow); open(); } else if (ready) { refresh(); if (!view.contains(document.activeElement) || document.activeElement.matches('button,summary')) draw(); }
+    if (got.size === 3 && !ready) { clearTimeout(slow); reveal(); } else if (ready) { refresh(); if (!view.contains(document.activeElement) || document.activeElement.matches('button,summary')) draw(); }
   };
   const fail = () => { clearTimeout(slow); if (!ready) view.innerHTML = '<p>Your saved record could not be opened. Reload the page to try again.</p>'; else note('Lost the connection. Reload before making more changes.'); };
   db.doc('cas/profile').onSnapshot((s) => arrive('p', s, () => { if (!pending.has('cas/profile') && typing?.key !== 'p') S.profile = { ...(s.data() || {}) }; }), fail);
@@ -128,7 +129,7 @@ function draw() {
   view.innerHTML = VIEWS[v](); view.dataset.v = v;
   if (known) view.querySelectorAll('details').forEach((d) => { d.open = openD.includes(d.id); });
 }
-function open() { ready = true; $('top').hidden = $('facts').hidden = false; $('who').hidden = !user; $('mail').textContent = user?.email || ''; if (!location.hash && !r.st && !S.profile.stage) history.replaceState?.(null, '', '#details'); refresh(); draw(); if (draft) dialog(); }
+function reveal() { ready = true; $('top').hidden = $('facts').hidden = false; $('who').hidden = !user; $('mail').textContent = user?.email || ''; if (!location.hash && !r.st && !S.profile.stage) history.replaceState?.(null, '', '#details'); refresh(); draw(); if (draft) dialog(); }
 addEventListener('hashchange', () => { draw(); scrollTo(0, 0); });
 const adder = () => '<div class="row"><button class="go" data-act="pick">Add an entry</button></div>';
 const where = () => `<small id="saved">${esc(saveNote || (local ? 'Saved only in this browser' : 'Saved to your account'))}</small>`;
